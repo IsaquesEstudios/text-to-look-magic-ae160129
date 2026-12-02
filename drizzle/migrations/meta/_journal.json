@@ -22,6 +22,13 @@
       "when": 1796230245501,
       "tag": "0002_actual_renovation_value",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796234265615,
+      "tag": "0003_restrict_system_settings_read",
+      "breakpoints": true
     }
   ]
 }
