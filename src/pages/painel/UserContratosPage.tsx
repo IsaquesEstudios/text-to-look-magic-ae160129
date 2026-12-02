@@ -68,10 +68,13 @@ export default function UserContratosPage() {
     if (!signDialog) return;
     if (isDemoBlocked()) return;
     setSigning(signDialog.id);
-    const updateField = signDialog.type === "user" ? "user_signed_at" : "admin_signed_at";
+    const now = new Date().toISOString();
+    const updates = signDialog.type === "user"
+      ? { user_signed_at: now, updated_at: now }
+      : { admin_signed_at: now, updated_at: now };
     const { error } = await supabase
       .from("contracts")
-      .update({ [updateField]: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .update(updates)
       .eq("id", signDialog.id);
 
     if (error) {
