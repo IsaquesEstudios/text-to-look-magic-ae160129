@@ -34,6 +34,15 @@ describe("computeSaleResults", () => {
   });
 });
 
+describe("participação sobre o custo do projeto", () => {
+  it("$44.000 num projeto de $300.000 recebe 14,67% do lucro", () => {
+    const r = computeSaleResults([{ userId: "e", purchase: 44000, renovation: 0 }], 400000, 10000, 20000, 0, 300000);
+    expect(r.profit).toBe(70000);
+    expect(r.results[0].pct).toBeCloseTo(14.667, 2);
+    expect(r.results[0].profit).toBeCloseTo(10266.67, 1);
+  });
+});
+
 describe("phaseFromStatus", () => {
   it("mapeia status para etapa", () => {
     expect(phaseFromStatus("auctioned")).toBe("purchase");

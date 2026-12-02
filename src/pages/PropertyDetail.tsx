@@ -96,8 +96,12 @@ export default function PropertyDetail({ view = "overview" }: { view?: "overview
   }
 
   const status = statusLabels[effectiveProperty.status] || statusLabels.available;
-  const auctionValue = Number(effectiveProperty.estimated_auction_value) || 0;
-  const renovationCost = Number(effectiveProperty.estimated_renovation_cost) || 0;
+  const actualPurchase = (effectiveProperty as any).actual_purchase_value;
+  const actualRenovation = (effectiveProperty as any).actual_renovation_value;
+  const hasActualPurchase = actualPurchase != null;
+  const hasActualRenovation = actualRenovation != null;
+  const auctionValue = hasActualPurchase ? Number(actualPurchase) : Number(effectiveProperty.estimated_auction_value) || 0;
+  const renovationCost = hasActualRenovation ? Number(actualRenovation) : Number(effectiveProperty.estimated_renovation_cost) || 0;
   const purchasePrice = auctionValue + renovationCost;
   const saleValue = Number(effectiveProperty.estimated_sale_value) || 0;
   const docCommRate = Number((effectiveProperty as any).doc_commission_rate) || 10;
@@ -186,9 +190,9 @@ export default function PropertyDetail({ view = "overview" }: { view?: "overview
           <p className="text-[10px] uppercase tracking-normal text-muted-foreground font-medium mb-2">Estimativas do Projeto</p>
           <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
             {[
-              { icon: DollarSign, label: "Arremate até (Est.)", value: `$${auctionValue.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
-              { icon: DollarSign, label: "Reforma (Est.)", value: `$${renovationCost.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
-              { icon: DollarSign, label: "Total do Projeto (Est.)", value: `$${purchasePrice.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
+              { icon: DollarSign, label: hasActualPurchase ? "Valor de Compra" : "Arremate até (Est.)", value: `$${auctionValue.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
+              { icon: DollarSign, label: hasActualRenovation ? "Valor da Reforma" : "Reforma (Est.)", value: `$${renovationCost.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
+              { icon: DollarSign, label: hasActualPurchase && (hasActualRenovation || effectiveProperty.type === "land") ? "Total do Projeto" : "Total do Projeto (Est.)", value: `$${purchasePrice.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
               { icon: DollarSign, label: "Valor de Venda (Est.)", value: `$${saleValue.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
               { icon: DollarSign, label: `Doc. & Comissão (${docCommRate}%)`, value: `$${docComm.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
               { icon: TrendingUp, label: "Retorno (Est.)", value: `${calculatedReturn.toFixed(1)}%`, iconClass: "text-primary", valueClass: "text-primary" },

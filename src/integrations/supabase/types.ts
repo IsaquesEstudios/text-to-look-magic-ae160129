@@ -512,6 +512,7 @@ export type Database = {
       properties: {
         Row: {
           actual_purchase_value: number | null
+          actual_renovation_value: number | null
           available_shares: number
           broker_commission: number
           cover_image_url: string | null
@@ -540,6 +541,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actual_purchase_value?: number | null
+          actual_renovation_value?: number | null
           available_shares?: number
           broker_commission?: number
           cover_image_url?: string | null
@@ -567,6 +569,7 @@ export type Database = {
         }
         Update: {
           actual_purchase_value?: number | null
+          actual_renovation_value?: number | null
           available_shares?: number
           broker_commission?: number
           cover_image_url?: string | null

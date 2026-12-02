@@ -43,20 +43,23 @@ export function computeSaleResults(
   docCost: number,
   brokerCommission: number,
   saleDiscoveryFee = 0,
+  projectCost = 0,
 ) {
   const netOf = (i: InvestorTotals) => i.purchase + i.renovation - (i.fees ?? 0);
   const totalInvested = investors.reduce((a, i) => a + netOf(i), 0);
   const totalGross = investors.reduce((a, i) => a + i.purchase + i.renovation, 0);
   const entryFees = totalGross - totalInvested;
   const netSale = saleValue - docCost - brokerCommission - saleDiscoveryFee;
-  const profit = netSale - totalInvested;
+  // Base do projeto: custo real (compra + reforma) ou o total aplicado, o que for maior.
+  const base = Math.max(projectCost || 0, totalInvested);
+  const profit = netSale - base;
   const results: InvestorResult[] = investors.map((i) => {
     const total = i.purchase + i.renovation;
     const net = netOf(i);
-    const share = totalInvested > 0 ? net / totalInvested : 0;
+    const share = base > 0 ? net / base : 0;
     const p = profit * share;
     const payout = net + p;
     return { ...i, total, net, pct: share * 100, profit: p, payout, roiPct: total > 0 ? ((payout - total) / total) * 100 : 0 };
   });
-  return { totalInvested, totalGross, entryFees, netSale, profit, results };
+  return { totalInvested, projectBase: base, totalGross, entryFees, netSale, profit, results };
 }

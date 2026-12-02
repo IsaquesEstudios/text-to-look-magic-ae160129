@@ -49,7 +49,7 @@ export function PropertyInvestors({ propertyId, coverImageUrl, renovationCost, e
     queryFn: async () => {
       const { data, error } = await supabase
         .from("properties")
-        .select("status, estimated_auction_value, estimated_renovation_cost, estimated_sale_value, sale_doc_cost, broker_commission, actual_purchase_value, sale_discovery_fee")
+        .select("status, estimated_auction_value, estimated_renovation_cost, estimated_sale_value, sale_doc_cost, broker_commission, actual_purchase_value, actual_renovation_value, sale_discovery_fee")
         .eq("id", propertyId)
         .maybeSingle();
       if (error) throw error;
@@ -144,6 +144,14 @@ export function PropertyInvestors({ propertyId, coverImageUrl, renovationCost, e
     onSuccess: () => { invalidate(); toast({ title: "Valor real da compra salvo" }); },
     onError: onErr,
   });
+  const renoMut = useMutation({
+    mutationFn: async (value: number | null) => {
+      const { error } = await supabase.from("properties").update({ actual_renovation_value: value }).eq("id", propertyId);
+      if (error) throw error;
+    },
+    onSuccess: () => { invalidate(); toast({ title: "Valor real da reforma salvo" }); },
+    onError: onErr,
+  });
 
   if (!isAdmin) return null;
 
@@ -151,7 +159,11 @@ export function PropertyInvestors({ propertyId, coverImageUrl, renovationCost, e
   const phases: Phase[] = isLand ? ["purchase", "sale"] : ["purchase", "renovation", "sale"];
   const active = viewPhase ?? currentPhase;
   const purchaseTarget = Number(property?.estimated_auction_value ?? 0);
-  const renoTarget = Number(property?.estimated_renovation_cost ?? renovationCost ?? 0);
+  const actualPurchase = property?.actual_purchase_value != null ? Number(property.actual_purchase_value) : null;
+  const actualReno = property?.actual_renovation_value != null ? Number(property.actual_renovation_value) : null;
+  const renoEstimate = Number(property?.estimated_renovation_cost ?? renovationCost ?? 0);
+  const renoTarget = actualReno ?? renoEstimate;
+  const projectCost = (actualPurchase ?? purchaseTarget) + (isLand ? 0 : renoTarget);
 
   const byPhase = (ph: string) => (shares ?? []).filter((s) => (s.phase ?? "purchase") === ph);
 
@@ -174,13 +186,23 @@ export function PropertyInvestors({ propertyId, coverImageUrl, renovationCost, e
     const diff = target - total;
     return (
       <div className="space-y-3">
-        {ph === "purchase" && (
+        {ph === "purchase" ? (
           <ActualPurchaseField
             key={String(property?.actual_purchase_value ?? "")}
+            label="Valor real da compra"
             initial={property?.actual_purchase_value}
             estimate={Number(property?.estimated_auction_value ?? 0)}
             saving={purchaseMut.isPending}
             onSave={(v) => purchaseMut.mutate(v)}
+          />
+        ) : (
+          <ActualPurchaseField
+            key={String(property?.actual_renovation_value ?? "")}
+            label="Valor real da reforma"
+            initial={property?.actual_renovation_value}
+            estimate={renoEstimate}
+            saving={renoMut.isPending}
+            onSave={(v) => renoMut.mutate(v)}
           />
         )}
         <div className="grid grid-cols-3 gap-2 text-xs">
@@ -191,7 +213,7 @@ export function PropertyInvestors({ propertyId, coverImageUrl, renovationCost, e
         <div>
           <div className="flex justify-between text-xs text-muted-foreground mb-1">
             <span>Aplicado: ${fmt(total)}</span>
-            <span>{ph === "purchase" && property?.actual_purchase_value != null ? "Compra real" : "Meta (Est.)"}: ${fmt(target)}</span>
+            <span>{(ph === "purchase" ? actualPurchase : actualReno) != null ? (ph === "purchase" ? "Compra real" : "Reforma real") : "Meta (Est.)"}: ${fmt(target)}</span>
           </div>
           <div className="h-2 bg-secondary rounded-full overflow-hidden">
             <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${target > 0 ? Math.min((total / target) * 100, 100) : 0}%` }} />
@@ -276,11 +298,11 @@ export function PropertyInvestors({ propertyId, coverImageUrl, renovationCost, e
           const isCurrent = currentPhase === ph;
           return (
             <button key={ph} type="button" onClick={() => setViewPhase(ph)} aria-pressed={active === ph}
-              className={`relative h-28 sm:h-32 overflow-hidden rounded-lg border-2 text-left transition-shadow ${
+              className={`relative h-40 sm:h-48 overflow-hidden rounded-lg border-2 text-left transition-shadow ${
                 active === ph ? "border-primary shadow-md" : "border-border hover:shadow-sm"
               }`}>
               {coverImageUrl ? (
-                <img src={coverImageUrl} alt="" className={`absolute inset-0 h-full w-full object-cover ${reached ? "" : "grayscale opacity-60"}`} />
+                <img src={coverImageUrl} alt="" className={`absolute inset-0 h-full w-full object-cover object-center ${reached ? "" : "grayscale opacity-60"}`} />
               ) : (
                 <div className={`absolute inset-0 ${reached ? "bg-primary/20" : "bg-muted"}`} />
               )}
@@ -300,7 +322,7 @@ export function PropertyInvestors({ propertyId, coverImageUrl, renovationCost, e
         })}
       </div>
 
-      {active === "purchase" && renderList("purchase", property?.actual_purchase_value != null ? Number(property.actual_purchase_value) : purchaseTarget)}
+      {active === "purchase" && renderList("purchase", actualPurchase ?? purchaseTarget)}
       {active === "renovation" && renderList("renovation", renoTarget)}
       {active === "sale" && (
         <SalePanel
@@ -310,6 +332,8 @@ export function PropertyInvestors({ propertyId, coverImageUrl, renovationCost, e
           initialBroker={Number(property?.broker_commission ?? 0)}
           initialDiscovery={Number(property?.sale_discovery_fee ?? 0)}
           shares={shares ?? []}
+          projectCost={projectCost}
+          projectCostIsActual={actualPurchase != null && (isLand || actualReno != null)}
           nameOf={nameOf}
           onSave={(v) => saleMut.mutate(v)}
           saving={saleMut.isPending}
@@ -344,20 +368,20 @@ export function PropertyInvestors({ propertyId, coverImageUrl, renovationCost, e
   );
 }
 
-function ActualPurchaseField({ initial, estimate, onSave, saving }: {
-  initial: number | null | undefined; estimate: number; onSave: (v: number | null) => void; saving: boolean;
+function ActualPurchaseField({ label, initial, estimate, onSave, saving }: {
+  label: string; initial: number | null | undefined; estimate: number; onSave: (v: number | null) => void; saving: boolean;
 }) {
   const [v, setV] = useState(initial != null ? String(Number(initial)) : "");
   return (
     <div className="rounded-lg border border-border bg-secondary/20 p-3 space-y-2">
       <div className="flex justify-between text-xs">
-        <span className="font-medium">Valor real da compra</span>
+        <span className="font-medium">{label}</span>
         <span className="text-muted-foreground">Est. ${fmt(estimate)}</span>
       </div>
       <div className="flex gap-2">
         <div className="relative flex-1">
           <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
-          <Input aria-label="Valor real da compra" className="h-9 pl-6" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} placeholder="Quanto foi pago" />
+           <Input aria-label={label} className="h-9 pl-6" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} placeholder="Quanto foi pago" />
         </div>
         <Button type="button" size="sm" variant="outline" className="h-9" disabled={saving}
           onClick={() => onSave(v.trim() ? parseNum(v) : null)}>Salvar</Button>
@@ -366,8 +390,9 @@ function ActualPurchaseField({ initial, estimate, onSave, saving }: {
   );
 }
 
-function SalePanel({ initialSale, initialDoc, initialBroker, initialDiscovery, shares, nameOf, onSave, saving }: {
+function SalePanel({ initialSale, initialDoc, initialBroker, initialDiscovery, shares, projectCost, projectCostIsActual, nameOf, onSave, saving }: {
   initialSale: number; initialDoc: number; initialBroker: number; initialDiscovery: number;
+  projectCost: number; projectCostIsActual: boolean;
   shares: { user_id: string; amount_paid: number; phase: string | null; phase_fee?: number | null }[];
   nameOf: (id: string) => string;
   onSave: (v: { sale: number; doc: number; broker: number; discovery: number }) => void;
@@ -376,7 +401,9 @@ function SalePanel({ initialSale, initialDoc, initialBroker, initialDiscovery, s
   const [sale, setSale] = useState(String(initialSale || ""));
   const [doc, setDoc] = useState(String(initialDoc || ""));
   const [broker, setBroker] = useState(String(initialBroker || ""));
+  const [discMode, setDiscMode] = useState<"pct" | "usd">(initialDiscovery > 0 ? "usd" : "pct");
   const [discovery, setDiscovery] = useState(String(initialDiscovery || ""));
+  const discoveryUsd = computePhaseFee(parseNum(sale), discMode, parseNum(discovery));
 
   const investors = useMemo(() => {
     const m = new Map<string, { userId: string; purchase: number; renovation: number; fees: number }>();
@@ -390,7 +417,7 @@ function SalePanel({ initialSale, initialDoc, initialBroker, initialDiscovery, s
     return [...m.values()];
   }, [shares]);
 
-  const r = computeSaleResults(investors, parseNum(sale), parseNum(doc), parseNum(broker), parseNum(discovery));
+  const r = computeSaleResults(investors, parseNum(sale), parseNum(doc), parseNum(broker), discoveryUsd, projectCost);
   const field = (label: string, v: string, set: (s: string) => void) => (
     <div>
       <p className="text-[11px] text-muted-foreground mb-1">{label}</p>
@@ -407,10 +434,25 @@ function SalePanel({ initialSale, initialDoc, initialBroker, initialDiscovery, s
         {field("Valor de Venda", sale, setSale)}
         {field("Documentação de Venda", doc, setDoc)}
         {field("Comissão do Corretor", broker, setBroker)}
-        {field("Taxa Discovery (Venda)", discovery, setDiscovery)}
+        <div>
+          <p className="text-[11px] text-muted-foreground mb-1">Taxa Discovery (Venda)</p>
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{discMode === "pct" ? "%" : "$"}</span>
+              <Input aria-label="Taxa Discovery (Venda)" className="h-9 pl-6" inputMode="decimal" value={discovery} onChange={(e) => setDiscovery(e.target.value)} placeholder="0" />
+            </div>
+            <div className="flex rounded-md border border-border overflow-hidden">
+              {(["pct", "usd"] as const).map((m) => (
+                <button key={m} type="button" onClick={() => setDiscMode(m)}
+                  className={`px-3 text-xs h-9 ${discMode === m ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground"}`}>{m === "pct" ? "%" : "$"}</button>
+              ))}
+            </div>
+          </div>
+          {discMode === "pct" && <p className="text-[11px] text-muted-foreground mt-1">= ${fmt(discoveryUsd)}</p>}
+        </div>
       </div>
       <Button type="button" size="sm" variant="outline" disabled={saving}
-        onClick={() => onSave({ sale: parseNum(sale), doc: parseNum(doc), broker: parseNum(broker), discovery: parseNum(discovery) })}>
+        onClick={() => onSave({ sale: parseNum(sale), doc: parseNum(doc), broker: parseNum(broker), discovery: discoveryUsd })}>
         Salvar dados de venda
       </Button>
 
@@ -418,12 +460,13 @@ function SalePanel({ initialSale, initialDoc, initialBroker, initialDiscovery, s
         <div className="flex justify-between"><span>Valor de venda</span><span>${fmt(parseNum(sale))}</span></div>
         <div className="flex justify-between text-muted-foreground"><span>− Documentação</span><span>${fmt(parseNum(doc))}</span></div>
         <div className="flex justify-between text-muted-foreground"><span>− Comissão do corretor</span><span>${fmt(parseNum(broker))}</span></div>
-        <div className="flex justify-between text-muted-foreground"><span>− Taxa Discovery (venda)</span><span>${fmt(parseNum(discovery))}</span></div>
-        <div className="flex justify-between text-muted-foreground"><span>− Total aplicado (aportes − taxas de entrada)</span><span>${fmt(r.totalInvested)}</span></div>
+        <div className="flex justify-between text-muted-foreground"><span>− Taxa Discovery (venda)</span><span>${fmt(discoveryUsd)}</span></div>
+        <div className="flex justify-between text-muted-foreground"><span>− Custo do projeto ({projectCostIsActual ? "compra + reforma reais" : "com estimativas"})</span><span>${fmt(r.projectBase)}</span></div>
+        <div className="flex justify-between text-muted-foreground"><span>Aplicado pelos investidores (sem taxas)</span><span>${fmt(r.totalInvested)}</span></div>
         <div className="border-t border-border pt-1 flex justify-between font-semibold">
           <span>Lucro (Est.)</span><span className={r.profit >= 0 ? "text-primary" : "text-destructive"}>${fmt(r.profit)}</span>
         </div>
-        <div className="flex justify-between text-muted-foreground pt-1"><span>Total Discovery (entrada + venda)</span><span className="text-primary">${fmt(r.entryFees + parseNum(discovery))}</span></div>
+        <div className="flex justify-between text-muted-foreground pt-1"><span>Total Discovery (entrada + venda)</span><span className="text-primary">${fmt(r.entryFees + discoveryUsd)}</span></div>
       </div>
 
       <div className="space-y-2">
@@ -433,7 +476,7 @@ function SalePanel({ initialSale, initialDoc, initialBroker, initialDiscovery, s
           <div key={i.userId} className="rounded-lg border border-border bg-card px-4 py-3 text-xs">
             <div className="flex justify-between items-center mb-1.5">
               <span className="text-sm font-medium">{nameOf(i.userId)}</span>
-              <span className="font-semibold">{i.pct.toFixed(1)}% do total</span>
+              <span className="font-semibold">{i.pct.toFixed(2)}% do projeto</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-muted-foreground">
               <span>Compra: <b className="text-foreground">${fmt(i.purchase)}</b></span>
