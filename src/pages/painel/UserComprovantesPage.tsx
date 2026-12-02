@@ -10,6 +10,7 @@ import { ptBR, enUS, es } from "date-fns/locale";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { openDocument, shouldOpenExternally } from "@/lib/openDocument";
 import { useToast } from "@/hooks/use-toast";
 
 const dateFnsLocales: Record<string, typeof ptBR> = { pt: ptBR, en: enUS, es };
@@ -132,6 +133,13 @@ export default function UserComprovantesPage() {
     );
 
   const isPdf = (url: string) => url.toLowerCase().endsWith(".pdf");
+  const openReceipt = (url: string) => {
+    if (isPdfUrl(url) && shouldOpenExternally()) {
+      openDocument(url).catch(() => setSelectedImage(url));
+    } else {
+      setSelectedImage(url);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -200,7 +208,7 @@ export default function UserComprovantesPage() {
                   {isPdf(item.image_url) ? (
                     <button
                       type="button"
-                      onClick={() => setSelectedImage(item.image_url)}
+                      onClick={() => openReceipt(item.image_url)}
                       className="w-full flex flex-col items-center justify-center aspect-square bg-secondary/30 hover:bg-secondary/50 transition-colors"
                     >
                       <FileText className="h-10 w-10 text-muted-foreground mb-2" />
@@ -210,7 +218,7 @@ export default function UserComprovantesPage() {
                     </button>
                   ) : (
                     <button
-                      onClick={() => setSelectedImage(item.image_url)}
+                      onClick={() => openReceipt(item.image_url)}
                       className="w-full"
                     >
                       <img
@@ -262,7 +270,7 @@ export default function UserComprovantesPage() {
                   {isPdf(item.image_url) ? (
                     <button
                       type="button"
-                      onClick={() => setSelectedImage(item.image_url)}
+                      onClick={() => openReceipt(item.image_url)}
                       className="w-full flex flex-col items-center justify-center aspect-square bg-secondary/30 hover:bg-secondary/50 transition-colors"
                     >
                       <FileText className="h-10 w-10 text-muted-foreground mb-2" />
@@ -272,7 +280,7 @@ export default function UserComprovantesPage() {
                     </button>
                   ) : (
                     <button
-                      onClick={() => setSelectedImage(item.image_url)}
+                      onClick={() => openReceipt(item.image_url)}
                       className="w-full"
                     >
                       <img
@@ -340,7 +348,7 @@ export default function UserComprovantesPage() {
         <DialogContent className={isPdfUrl(selectedImage) ? "sm:max-w-4xl h-[85vh] flex flex-col p-4" : "max-w-3xl p-2"}>
           {selectedImage && (isPdfUrl(selectedImage) ? (
             <>
-              <a href={selectedImage} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline">Abrir em nova aba</a>
+              <button type="button" onClick={() => openDocument(selectedImage)} className="self-start text-xs text-primary underline">Abrir em nova aba</button>
               <iframe
                 src={`https://docs.google.com/gview?url=${encodeURIComponent(selectedImage)}&embedded=true`}
                 className="w-full flex-1 min-h-[70vh] rounded-lg border border-border"
