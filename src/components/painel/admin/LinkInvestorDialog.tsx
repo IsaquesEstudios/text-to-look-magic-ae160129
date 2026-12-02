@@ -505,7 +505,7 @@ export function LinkInvestorDialog({
               )}
               {netInvestment > maxLinkableByRemaining && (
                 <p className="text-destructive font-medium mt-1">
-                  ⚠ Aporte excede o restante do projeto (disponível: ${formatUSD(maxLinkableByRemaining)})
+                  Aviso: aporte acima da estimativa restante (${formatUSD(maxLinkableByRemaining)}) — será vinculado mesmo assim.
                 </p>
               )}
               {feesExceedAporte && (
@@ -529,7 +529,6 @@ export function LinkInvestorDialog({
               disabled={
                 !selectedUserId ||
                 netInvestment <= 0 ||
-                netInvestment > maxLinkableByRemaining ||
                 totalDeduction > userMaxCredits ||
                 feesExceedAporte ||
                 isPending

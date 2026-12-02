@@ -8,6 +8,13 @@
       "when": 1791840978881,
       "tag": "0000_property_phases",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796228366487,
+      "tag": "0001_phase_discovery_fees",
+      "breakpoints": true
     }
   ]
 }

@@ -511,6 +511,7 @@ export type Database = {
       }
       properties: {
         Row: {
+          actual_purchase_value: number | null
           available_shares: number
           broker_commission: number
           cover_image_url: string | null
@@ -526,6 +527,7 @@ export type Database = {
           id: string
           location: string
           purchase_price: number
+          sale_discovery_fee: number
           sale_doc_cost: number
           share_price: number
           state_code: string | null
@@ -537,6 +539,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          actual_purchase_value?: number | null
           available_shares?: number
           broker_commission?: number
           cover_image_url?: string | null
@@ -552,6 +555,7 @@ export type Database = {
           id?: string
           location: string
           purchase_price: number
+          sale_discovery_fee?: number
           sale_doc_cost?: number
           share_price: number
           state_code?: string | null
@@ -562,6 +566,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          actual_purchase_value?: number | null
           available_shares?: number
           broker_commission?: number
           cover_image_url?: string | null
@@ -577,6 +582,7 @@ export type Database = {
           id?: string
           location?: string
           purchase_price?: number
+          sale_discovery_fee?: number
           sale_doc_cost?: number
           share_price?: number
           state_code?: string | null
@@ -778,6 +784,7 @@ export type Database = {
           id: string
           investment_plan: string
           phase: string
+          phase_fee: number
           property_id: string
           purchased_at: string
           quantity: number
@@ -793,6 +800,7 @@ export type Database = {
           id?: string
           investment_plan?: string
           phase?: string
+          phase_fee?: number
           property_id: string
           purchased_at?: string
           quantity?: number
@@ -807,6 +815,7 @@ export type Database = {
           id?: string
           investment_plan?: string
           phase?: string
+          phase_fee?: number
           property_id?: string
           purchased_at?: string
           quantity?: number
@@ -959,6 +968,7 @@ export type Database = {
       admin_link_investor_phase: {
         Args: {
           p_amount: number
+          p_fee: number
           p_phase: string
           p_property_id: string
           p_user_id: string
@@ -985,6 +995,10 @@ export type Database = {
       }
       admin_update_share_amount: {
         Args: { p_new_amount: number; p_share_id: string }
+        Returns: undefined
+      }
+      admin_update_share_phase: {
+        Args: { p_fee: number; p_new_amount: number; p_share_id: string }
         Returns: undefined
       }
       auto_finish_expired_auctions: {
