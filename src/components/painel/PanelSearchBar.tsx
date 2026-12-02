@@ -42,7 +42,6 @@ export function PanelSearchBar() {
     const base = isAdmin
       ? [
           { label: "Dashboard", icon: LayoutDashboard, path: "/painel" },
-          { label: p.auctions, icon: Gavel, path: "/painel/leiloes" },
           { label: p.properties, icon: Building2, path: "/painel/propriedades" },
           { label: p.users, icon: Shield, path: "/painel/usuarios" },
           { label: p.activities, icon: History, path: "/painel/atividades" },
@@ -50,7 +49,6 @@ export function PanelSearchBar() {
         ]
       : [
           { label: "Dashboard", icon: LayoutDashboard, path: "/painel" },
-          { label: p.auctions, icon: Gavel, path: "/painel/leiloes-user" },
           { label: p.myProjects, icon: Building2, path: "/painel/meus-projetos" },
           { label: p.statement, icon: Receipt, path: "/painel/extrato" },
           { label: p.receipts, icon: FileImage, path: "/painel/comprovantes" },

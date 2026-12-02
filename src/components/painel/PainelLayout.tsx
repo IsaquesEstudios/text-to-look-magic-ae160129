@@ -52,7 +52,6 @@ export function PainelLayout() {
 
   const adminNavItems = [
     { label: p.dashboard, icon: LayoutDashboard, path: "/painel" },
-    { label: p.auctions, icon: Gavel, path: "/painel/leiloes" },
     { label: p.properties, icon: Building2, path: "/painel/propriedades" },
     { label: "Contratos", icon: FileText, path: "/painel/contratos" },
     { label: p.users, icon: Shield, path: "/painel/usuarios" },
@@ -63,7 +62,6 @@ export function PainelLayout() {
 
   const userNavItems = [
     { label: p.dashboard, icon: LayoutDashboard, path: "/painel" },
-    { label: p.auctions, icon: Gavel, path: "/painel/leiloes-user" },
     { label: p.myProjects, icon: Building2, path: "/painel/meus-projetos" },
     { label: p.statement, icon: Receipt, path: "/painel/extrato" },
     { label: p.receipts, icon: FileImage, path: "/painel/comprovantes" },
@@ -290,7 +288,7 @@ export function PainelLayout() {
             ? navItems.slice(0, 4)
             : [
                 navItems.find(i => i.path === "/painel")!,
-                navItems.find(i => i.path === "/painel/leiloes-user")!,
+                navItems.find(i => i.path === "/painel/comprovantes")!,
                 navItems.find(i => i.path === "/painel/meus-projetos")!,
                 navItems.find(i => i.path === "/painel/extrato")!,
               ];

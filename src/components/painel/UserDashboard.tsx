@@ -214,7 +214,6 @@ export function UserDashboard() {
           <div className="rounded-lg border border-dashed border-border flex flex-col items-center justify-center py-12 text-muted-foreground">
             <Building2 className="h-8 w-8 mb-2 opacity-20" />
             <p className="text-sm">{p.noLinkedProperties}</p>
-            <Link to="/painel/leiloes-user" className="text-xs text-primary hover:underline mt-1">{p.viewAuctions}</Link>
           </div>
         ) : (
           <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
