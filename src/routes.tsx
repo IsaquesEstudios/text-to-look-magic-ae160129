@@ -65,6 +65,7 @@ const panelChildren: RouteObject[] = [
   { path: "meus-projetos", element: <PS fallback={<PropertiesSkeleton />}><UserPropriedadesPage /></PS> },
   { path: "extrato", element: <PS fallback={<StatementSkeleton />}><UserExtrato /></PS> },
   { path: "imovel/:id", element: <PS fallback={<PropertyDetailSkeleton />}><PropertyDetail /></PS> },
+  { path: "imovel/:id/fotos", element: <PS fallback={<PropertyDetailSkeleton />}><PropertyDetail view="fotos" /></PS> },
   { path: "imovel/:id/novidades", element: <PS fallback={<PropertySubPageSkeleton />}><PropertyNovidadesPage /></PS> },
   { path: "imovel/:id/gastos", element: <PS fallback={<PropertySubPageSkeleton />}><PropertyGastosPage /></PS> },
   { path: "propriedades", element: <PS fallback={<AdminListSkeleton />}><AdminGuard><AdminImoveisPage /></AdminGuard></PS> },

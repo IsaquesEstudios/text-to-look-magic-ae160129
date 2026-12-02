@@ -17,6 +17,7 @@ interface Props {
   renovationCost: number;
   estimatedSaleValue?: number;
   docCommissionRate?: number;
+  coverImageUrl?: string | null;
   propertyType?: string;
   propertyTitle?: string;
 }
@@ -33,7 +34,7 @@ const PHASE_STATUS: Record<Phase, string> = {
   sale: "for_sale",
 };
 
-export function PropertyInvestors({ propertyId, renovationCost, estimatedSaleValue = 0, propertyType, propertyTitle }: Props) {
+export function PropertyInvestors({ propertyId, coverImageUrl, renovationCost, estimatedSaleValue = 0, propertyType, propertyTitle }: Props) {
   const { isAdmin } = useAuth();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -267,24 +268,34 @@ export function PropertyInvestors({ propertyId, renovationCost, estimatedSaleVal
   return (
     <div className="space-y-4">
       {/* Stepper */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+      <div className={`grid grid-cols-1 gap-3 ${phases.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         {phases.map((ph, i) => {
           const M = meta[ph];
+          const reached = phases.indexOf(currentPhase) >= i;
           const done = phases.indexOf(currentPhase) > i;
           const isCurrent = currentPhase === ph;
           return (
-            <div key={ph} className="flex flex-col sm:flex-row items-center gap-2 sm:flex-1 min-w-0">
-              <Button type="button" variant="ghost" onClick={() => setViewPhase(ph)}
-                className={`w-full sm:w-auto sm:flex-1 h-auto min-h-10 flex flex-wrap items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium whitespace-normal transition-colors ${
-                  active === ph ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary/30"
-                }`}>
-                <M.icon className="h-4 w-4" />
-                {i + 1}. {M.label}
-                {isCurrent && <span className="text-[9px] uppercase tracking-normal rounded bg-primary text-primary-foreground px-1.5 py-0.5">atual</span>}
-                {done && <Check className="h-3 w-3" />}
-              </Button>
-              {i < phases.length - 1 && <ArrowRight className="h-3.5 w-3.5 rotate-90 sm:rotate-0 text-muted-foreground flex-shrink-0" />}
-            </div>
+            <button key={ph} type="button" onClick={() => setViewPhase(ph)} aria-pressed={active === ph}
+              className={`relative h-28 sm:h-32 overflow-hidden rounded-lg border-2 text-left transition-shadow ${
+                active === ph ? "border-primary shadow-md" : "border-border hover:shadow-sm"
+              }`}>
+              {coverImageUrl ? (
+                <img src={coverImageUrl} alt="" className={`absolute inset-0 h-full w-full object-cover ${reached ? "" : "grayscale opacity-60"}`} />
+              ) : (
+                <div className={`absolute inset-0 ${reached ? "bg-primary/20" : "bg-muted"}`} />
+              )}
+              <div className={`absolute inset-0 ${reached ? "bg-gradient-to-t from-deep/90 via-primary/40 to-primary/10" : "bg-gradient-to-t from-foreground/70 via-muted/40 to-muted/20"}`} />
+              <div className="relative flex h-full flex-col justify-between p-3 text-background">
+                <div className="flex items-center gap-1.5">
+                  {isCurrent && <span className="text-[9px] uppercase tracking-normal rounded bg-primary text-primary-foreground px-1.5 py-0.5">atual</span>}
+                  {done && <span className="inline-flex items-center gap-1 text-[9px] uppercase tracking-normal rounded bg-background/90 text-primary px-1.5 py-0.5"><Check className="h-3 w-3" />concluída</span>}
+                </div>
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <M.icon className="h-4 w-4" />
+                  {i + 1}. {M.label}
+                </div>
+              </div>
+            </button>
           );
         })}
       </div>

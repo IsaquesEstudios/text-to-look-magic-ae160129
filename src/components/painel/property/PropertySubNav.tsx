@@ -1,12 +1,12 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft, LayoutDashboard, MessageSquare, Receipt } from "lucide-react";
+import { ArrowLeft, LayoutDashboard, MessageSquare, Receipt, Images } from "lucide-react";
 import { usePropertyUnreadCounts } from "@/hooks/usePropertyUnreadCounts";
 import { useAuth } from "@/hooks/useAuth";
 
 interface Props {
   propertyId: string;
   propertyTitle: string;
-  active: "overview" | "novidades" | "gastos";
+  active: "overview" | "fotos" | "novidades" | "gastos";
   hasShares?: boolean;
   onEdit?: () => void;
   isEditing?: boolean;
@@ -14,6 +14,7 @@ interface Props {
 
 const navItems = [
   { key: "overview" as const, label: "Visão Geral", icon: LayoutDashboard, path: "", restricted: false, badgeKey: null },
+  { key: "fotos" as const, label: "Fotos", icon: Images, path: "/fotos", restricted: false, adminOnly: true, badgeKey: null },
   { key: "novidades" as const, label: "Novidades", icon: MessageSquare, path: "/novidades", restricted: true, badgeKey: "novidades" as const },
   { key: "gastos" as const, label: "Despesas", icon: Receipt, path: "/gastos", restricted: true, badgeKey: "gastos" as const },
 ];
@@ -35,7 +36,7 @@ export function PropertySubNav({ propertyId, propertyTitle, active, hasShares, o
   };
 
   const showRestricted = isAdmin || !!hasShares;
-  const visibleItems = navItems.filter((item) => !item.restricted || showRestricted);
+  const visibleItems = navItems.filter((item) => ("adminOnly" in item && item.adminOnly ? isAdmin : !item.restricted || showRestricted));
 
   return (
     <div className="space-y-4">

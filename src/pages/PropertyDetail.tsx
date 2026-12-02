@@ -30,7 +30,7 @@ const statusLabels: Record<string, { label: string; color: string }> = {
   sold: { label: "Vendido", color: "bg-muted text-muted-foreground" },
 };
 
-export default function PropertyDetail() {
+export default function PropertyDetail({ view = "overview" }: { view?: "overview" | "fotos" }) {
   const { id } = useParams<{ id: string }>();
   const { user, isAdmin, isDemoUser } = useAuth();
   const navigate = useNavigate();
@@ -109,68 +109,8 @@ export default function PropertyDetail() {
     ...(!isDemo ? (images ?? []) : []),
   ];
 
-  return (
-    <>
-      <div className="space-y-6">
-        <PropertySubNav
-          propertyId={effectiveProperty.id}
-          propertyTitle={effectiveProperty.title}
-          active="overview"
-          hasShares={!!(effectiveShares && effectiveShares.length > 0)}
-          onEdit={isDemo ? undefined : () => setIsEditing(!isEditing)}
-          isEditing={isEditing}
-        />
-
-        {!isDemo && isEditing ? (
-          <PropertyEditForm
-            property={effectiveProperty}
-            images={images ?? []}
-            onDone={() => setIsEditing(false)}
-          />
-        ) : (
-          <>
-        <div>
-          <div className="flex flex-wrap items-center gap-3 mb-1.5">
-            <Badge className={`${status.color} border-0 text-xs font-medium`}>{status.label}</Badge>
-          </div>
-          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5" />
-            {effectiveProperty.location}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-[10px] uppercase tracking-normal text-muted-foreground font-medium mb-2">Estimativas do Projeto</p>
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
-            {[
-              { icon: DollarSign, label: "Arremate até (Est.)", value: `$${auctionValue.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
-              { icon: DollarSign, label: "Reforma (Est.)", value: `$${renovationCost.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
-              { icon: DollarSign, label: "Total do Projeto (Est.)", value: `$${purchasePrice.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
-              { icon: DollarSign, label: "Valor de Venda (Est.)", value: `$${saleValue.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
-              { icon: DollarSign, label: `Doc. & Comissão (${docCommRate}%)`, value: `$${docComm.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
-              { icon: TrendingUp, label: "Retorno (Est.)", value: `${calculatedReturn.toFixed(1)}%`, iconClass: "text-primary", valueClass: "text-primary" },
-            ].map((stat, i) => (
-              <div key={i} className="rounded-lg border border-border bg-card p-5 text-center space-y-1.5 shadow-sm hover:shadow-md transition-shadow">
-                <stat.icon className={`h-5 w-5 mx-auto ${stat.iconClass}`} />
-                <p className="text-[10px] uppercase tracking-normal text-muted-foreground font-medium">{stat.label}</p>
-                <p className={`text-lg font-bold ${stat.valueClass || "text-foreground"}`}>{stat.value}</p>
-              </div>
-            ))}
-        </div>
-        </div>
-
-        {isAdmin && !isDemo && (
-          <PropertyInvestors
-            propertyId={effectiveProperty.id}
-            totalProject={purchasePrice}
-            renovationCost={renovationCost}
-            estimatedSaleValue={saleValue}
-            propertyType={effectiveProperty.type}
-            propertyTitle={effectiveProperty.title}
-            docCommissionRate={docCommRate}
-          />
-        )}
-
+  const photosBlock = (
+    <div className="space-y-6">
         <div
           className="relative w-full rounded-lg overflow-hidden bg-secondary/30 cursor-pointer group"
           style={{ aspectRatio: "2/1" }}
@@ -209,7 +149,81 @@ export default function PropertyDetail() {
             </div>
           </section>
         )}
+    </div>
+  );
+
+  return (
+    <>
+      <div className="space-y-6">
+        <PropertySubNav
+          propertyId={effectiveProperty.id}
+          propertyTitle={effectiveProperty.title}
+          active={isAdmin && view === "fotos" ? "fotos" : "overview"}
+          hasShares={!!(effectiveShares && effectiveShares.length > 0)}
+          onEdit={isDemo ? undefined : () => setIsEditing(!isEditing)}
+          isEditing={isEditing}
+        />
+
+        {isAdmin && view === "fotos" ? null : !isDemo && isEditing ? (
+          <PropertyEditForm
+            property={effectiveProperty}
+            images={images ?? []}
+            onDone={() => setIsEditing(false)}
+          />
+        ) : (
+          <>
+        <div>
+          <div className="flex flex-wrap items-center gap-3 mb-1.5">
+            <Badge className={`${status.color} border-0 text-xs font-medium`}>{status.label}</Badge>
+          </div>
+          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5" />
+            {effectiveProperty.location}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-[10px] uppercase tracking-normal text-muted-foreground font-medium mb-2">Estimativas do Projeto</p>
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
+            {[
+              { icon: DollarSign, label: "Arremate até (Est.)", value: `$${auctionValue.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
+              { icon: DollarSign, label: "Reforma (Est.)", value: `$${renovationCost.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
+              { icon: DollarSign, label: "Total do Projeto (Est.)", value: `$${purchasePrice.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
+              { icon: DollarSign, label: "Valor de Venda (Est.)", value: `$${saleValue.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
+              { icon: DollarSign, label: `Doc. & Comissão (${docCommRate}%)`, value: `$${docComm.toLocaleString("en-US", { minimumFractionDigits: 2 })}`, iconClass: "text-muted-foreground" },
+              { icon: TrendingUp, label: "Retorno (Est.)", value: `${calculatedReturn.toFixed(1)}%`, iconClass: "text-primary", valueClass: "text-primary" },
+            ].map((stat, i) => (
+              <div key={i} className="rounded-lg border border-border bg-card p-5 text-center space-y-1.5 shadow-sm hover:shadow-md transition-shadow">
+                <stat.icon className={`h-5 w-5 mx-auto ${stat.iconClass}`} />
+                <p className="text-[10px] uppercase tracking-normal text-muted-foreground font-medium">{stat.label}</p>
+                <p className={`text-lg font-bold ${stat.valueClass || "text-foreground"}`}>{stat.value}</p>
+              </div>
+            ))}
+        </div>
+        </div>
+
+        {isAdmin && !isDemo && (
+          <div className="border-t border-border" aria-hidden="true" />
+        )}
+
+        {isAdmin && !isDemo && (
+          <PropertyInvestors
+            coverImageUrl={effectiveProperty.cover_image_url}
+            propertyId={effectiveProperty.id}
+            totalProject={purchasePrice}
+            renovationCost={renovationCost}
+            estimatedSaleValue={saleValue}
+            propertyType={effectiveProperty.type}
+            propertyTitle={effectiveProperty.title}
+            docCommissionRate={docCommRate}
+          />
+        )}
+
+        {!isAdmin && photosBlock}
         </>
+        )}
+        {isAdmin && view === "fotos" && (
+          allImages.length > 0 ? photosBlock : <p className="text-center text-muted-foreground py-16 text-sm">Nenhuma foto cadastrada.</p>
         )}
       </div>
 
