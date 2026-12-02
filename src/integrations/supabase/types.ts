@@ -21,6 +21,7 @@ export type Database = {
           id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -44,6 +45,7 @@ export type Database = {
           service_fee: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           auction_id: string
@@ -90,6 +92,7 @@ export type Database = {
           title: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           auction_id: string
           cover_image_url?: string | null
@@ -151,6 +154,7 @@ export type Database = {
           last_read_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           last_read_at?: string
@@ -175,6 +179,7 @@ export type Database = {
           updated_at: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -214,6 +219,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author?: string | null
           category?: string | null
@@ -255,6 +261,7 @@ export type Database = {
           user_id: string
           user_signed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_signed_at?: string | null
           created_at?: string
@@ -287,6 +294,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -318,6 +326,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -350,6 +359,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -378,6 +388,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -401,6 +412,7 @@ export type Database = {
           id: string
           success: boolean
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           email: string
@@ -442,6 +454,7 @@ export type Database = {
           user_id: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           address_city?: string | null
           address_complement?: string | null
@@ -522,6 +535,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           available_shares?: number
           broker_commission?: number
@@ -581,6 +595,7 @@ export type Database = {
           property_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           last_read_at?: string
@@ -616,6 +631,7 @@ export type Database = {
           state_code: string | null
           tax_rate: number | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -658,6 +674,7 @@ export type Database = {
           property_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -689,6 +706,7 @@ export type Database = {
           property_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           last_read_at?: string
@@ -721,6 +739,7 @@ export type Database = {
           property_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
@@ -764,6 +783,7 @@ export type Database = {
           quantity: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid: number
           fee_profit_rate?: number
@@ -810,6 +830,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -832,6 +853,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -851,6 +873,7 @@ export type Database = {
           state_name: string
           tax_rate: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           state_code: string
@@ -875,6 +898,7 @@ export type Database = {
           uploaded_by: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -901,6 +925,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -962,14 +987,20 @@ export type Database = {
         Args: { p_new_amount: number; p_share_id: string }
         Returns: undefined
       }
-      auto_finish_expired_auctions: { Args: never; Returns: undefined }
+      auto_finish_expired_auctions: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       check_login_rate_limit: { Args: { p_email: string }; Returns: boolean }
       check_name_available: { Args: { p_name: string }; Returns: boolean }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
-      email_queue_dispatch: { Args: never; Returns: undefined }
+      email_queue_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
