@@ -14,6 +14,7 @@ import { ptBR } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
 import { AdminContractForm } from "@/components/painel/admin/AdminContractForm";
 import { UserContractUploadForm } from "@/components/painel/UserContractUploadForm";
+import { openDocument, shouldOpenExternally } from "@/lib/openDocument";
 
 export default function UserContratosPage() {
   const { user, isAdmin, isDemoUser } = useAuth();
@@ -59,6 +60,20 @@ export default function UserContratosPage() {
     return profiles?.find((p) => p.user_id === userId)?.full_name || "—";
   };
 
+  const viewContract = (url: string, title: string) => {
+    if (!url) {
+      toast({ title: "Contrato indisponível", description: "O arquivo deste contrato não foi encontrado.", variant: "destructive" });
+      return;
+    }
+    if (shouldOpenExternally()) {
+      openDocument(url).catch(() =>
+        toast({ title: "Não foi possível abrir", description: "Tente novamente ou use outro aplicativo de PDF.", variant: "destructive" })
+      );
+    } else {
+      setPdfViewer({ url, title });
+    }
+  };
+
   const openSignDialog = (contractId: string, title: string, type: "user" | "admin") => {
     setAgreed(false);
     setSignDialog({ id: contractId, title, type });
@@ -72,13 +87,14 @@ export default function UserContratosPage() {
     const updates = signDialog.type === "user"
       ? { user_signed_at: now, updated_at: now }
       : { admin_signed_at: now, updated_at: now };
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("contracts")
       .update(updates)
-      .eq("id", signDialog.id);
+      .eq("id", signDialog.id)
+      .select("id");
 
-    if (error) {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    if (error || !data?.length) {
+      toast({ title: "Erro", description: error?.message || "Não foi possível registrar a assinatura. Tente novamente.", variant: "destructive" });
     } else {
       queryClient.invalidateQueries({ queryKey: ["user-contracts"] });
       toast({ title: signDialog.type === "user" ? "Contrato assinado com sucesso!" : "Contrato assinado pelo admin!" });
@@ -187,12 +203,12 @@ export default function UserContratosPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
                       <Button
                         variant="outline"
                         size="sm"
                         className="gap-1.5"
-                        onClick={() => setPdfViewer({ url: contract.pdf_url, title: contract.title })}
+                        onClick={() => viewContract(contract.pdf_url, contract.title)}
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                         Ver PDF
@@ -262,6 +278,19 @@ export default function UserContratosPage() {
               Antes de assinar, certifique-se de que leu o documento PDF completo. Ao marcar a caixa abaixo e confirmar, sua assinatura digital será registrada com data e hora.
             </p>
 
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full gap-1.5"
+              onClick={() => {
+                const c = contracts?.find((x) => x.id === signDialog?.id);
+                if (c) openDocument(c.pdf_url);
+              }}
+            >
+              <ExternalLink className="h-4 w-4" />
+              Abrir contrato para ler
+            </Button>
+
             <div className="flex items-start gap-3 rounded-lg border border-border bg-secondary/30 p-4">
               <Checkbox
                 id="agree"
@@ -275,9 +304,10 @@ export default function UserContratosPage() {
             </div>
           </div>
 
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setSignDialog(null)}>Cancelar</Button>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+            <Button type="button" variant="outline" onClick={() => setSignDialog(null)}>Cancelar</Button>
             <Button
+              type="button"
               variant="cta"
               disabled={!agreed || signing === signDialog?.id}
               onClick={handleConfirmSign}
@@ -295,14 +325,13 @@ export default function UserContratosPage() {
           <DialogHeader className="px-6 pt-6 pb-2 flex-shrink-0">
             <DialogTitle>{pdfViewer?.title}</DialogTitle>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <a
-                href={pdfViewer?.url}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => pdfViewer && openDocument(pdfViewer.url)}
                 className="text-xs text-primary underline"
               >
                 Abrir em nova aba
-              </a>
+              </button>
               <a
                 href={pdfViewer?.url}
                 download
