@@ -14,6 +14,7 @@ import discoveryLogo from "@/assets/discovery-logo.png";
 import { PhonePrefixSelect, MaskedPhoneInput } from "@/components/PhonePrefixSelect";
 import { CountryAutocomplete } from "@/components/CountryAutocomplete";
 import { languages, Language, translations } from "@/i18n";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 const countries = [
   { code: "BR", name: "Brasil", labels: { state: "Estado", postal: "CEP", statePlaceholder: "SP", postalPlaceholder: "00000-000" } },
@@ -62,21 +63,13 @@ export default function Auth() {
   const [fullName, setFullName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
-
-  // Generate random math equation
-  const generateEquation = useCallback(() => {
-    const a = Math.floor(Math.random() * 9) + 1;
-    const b = Math.floor(Math.random() * 9) + 1;
-    return { question: `${a} + ${b}`, answer: a + b };
-  }, []);
-
-  const [equation, setEquation] = useState(() => generateEquation());
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   const refreshEquation = useCallback(() => {
-    setEquation(generateEquation());
-    setCaptchaAnswer("");
-  }, [generateEquation]);
+    setCaptchaToken(null);
+    setCaptchaResetKey((k) => k + 1);
+  }, []);
 
   // Step 2 fields
   const [phonePrefix, setPhonePrefix] = useState("");
@@ -104,9 +97,23 @@ export default function Auth() {
     e.preventDefault();
 
     if (isLogin) {
-      if (parseInt(captchaAnswer, 10) !== equation.answer) {
-        toast({ title: a.error, description: (a as any).captchaRequired ?? "Resolva a equação corretamente.", variant: "destructive" });
+      if (!captchaToken) {
+        toast({ title: a.error, description: (a as any).captchaRequired, variant: "destructive" });
+        return;
+      }
+      setLoading(true);
+      try {
+        const { data: verify, error: verifyError } = await supabase.functions.invoke("verify-turnstile", { body: { token: captchaToken } });
+        if (verifyError || !verify?.success) {
+          toast({ title: a.error, description: (a as any).captchaRequired, variant: "destructive" });
+          refreshEquation();
+          setLoading(false);
+          return;
+        }
+      } catch {
+        toast({ title: a.error, description: (a as any).captchaRequired, variant: "destructive" });
         refreshEquation();
+        setLoading(false);
         return;
       }
 
@@ -372,27 +379,9 @@ export default function Auth() {
                   )}
                 </div>
                 {isLogin && (
-                  <div className="space-y-2 rounded-lg border border-border bg-muted/50 p-3">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-sm font-medium">
-                        {(a as any).solveEquation ?? "Resolva:"}{" "}
-                        <span className="font-mono text-base text-primary font-bold">{equation.question} = ?</span>
-                      </Label>
-                      <button type="button" onClick={refreshEquation} className="text-xs text-muted-foreground hover:text-primary transition-colors">
-                        ↻
-                      </button>
-                    </div>
-                    <Input
-                      type="number"
-                      value={captchaAnswer}
-                      onChange={(e) => setCaptchaAnswer(e.target.value)}
-                      placeholder={(a as any).answerPlaceholder ?? "Sua resposta"}
-                      className="font-mono"
-                      required
-                    />
-                  </div>
+                  <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaResetKey} language={preferredLanguage === "pt" ? "pt-br" : preferredLanguage} />
                 )}
-                <Button type="submit" variant="cta" className="w-full" disabled={loading}>
+                <Button type="submit" variant="cta" className="w-full" disabled={loading || (isLogin && !captchaToken)}>
                   {loading && <Loader2 className="animate-spin" />}
                   {isLogin ? a.login : a.next}
                 </Button>
